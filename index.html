@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Content Studio · 个人创作排版工具</title>
+  <meta name="description" content="纯前端、零后端的个人创作排版工具，支持同一份 Markdown 实时预览与导出微信公众号内联样式排版和小红书 3:4 高清图文卡片。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233D5A4C'/%3E%3Crect x='8' y='8' width='16' height='16' rx='2.5' fill='none' stroke='%23FAF8F3' stroke-width='2.6'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/studio.css" />
+</head>
+<body>
+  <div class="studio-app" id="studioApp">
+    <!-- Top Editorial Header -->
+    <header class="topbar" role="banner">
+      <div class="topbar-left">
+        <div class="brand" aria-label="Content Studio">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div class="brand-text">
+            <h1 class="brand-title">Content Studio</h1>
+            <span class="brand-subtitle">个人创作排版</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="mode-switcher" role="tablist" aria-label="排版模式切换">
+        <button
+          type="button"
+          id="modeWechatBtn"
+          class="mode-tab is-active"
+          role="tab"
+          aria-selected="true"
+          data-mode="wechat"
+        >
+          <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="3.2" y="3.2" width="13.6" height="13.6" rx="2.4" />
+            <line x1="6.4" y1="7.2" x2="13.6" y2="7.2" />
+            <line x1="6.4" y1="10.2" x2="13.6" y2="10.2" />
+            <line x1="6.4" y1="13.2" x2="10.8" y2="13.2" />
+          </svg>
+          <span>微信公众号</span>
+        </button>
+        <button
+          type="button"
+          id="modeXhsBtn"
+          class="mode-tab"
+          role="tab"
+          aria-selected="false"
+          data-mode="xhs"
+        >
+          <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="3.5" y="2.5" width="9.5" height="12.5" rx="1.8" />
+            <path d="M13 5.5h2.2a1.6 1.6 0 0 1 1.6 1.6v9a1.6 1.6 0 0 1-1.6 1.6H8.6a1.6 1.6 0 0 1-1.6-1.6V15" />
+          </svg>
+          <span>小红书 3:4 卡片</span>
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="demo-select-wrap">
+          <label for="demoSelect" class="sr-only">加载示范文章</label>
+          <select id="demoSelect" class="select-subtle" title="切换示范文章">
+            <option value="">示范文章…</option>
+            <option value="reading">读书复盘 · 慢思考与留白</option>
+            <option value="travel">旅行美食 · 京都雨天散步记</option>
+          </select>
+        </div>
+
+        <button type="button" id="copyWechatBtn" class="btn-primary">
+          <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <rect x="6.5" y="6.5" width="9.5" height="10.5" rx="1.8" />
+            <path d="M13.5 6.5V4.8A1.8 1.8 0 0 0 11.7 3H5.8A1.8 1.8 0 0 0 4 4.8v8.4A1.8 1.8 0 0 0 5.8 15h.7" />
+          </svg>
+          <span>一键复制到公众号</span>
+        </button>
+
+        <button type="button" id="exportZipBtn" class="btn-primary is-hidden">
+          <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M10 3.2v9.2" />
+            <path d="M6.4 9.2 10 12.8l3.6-3.6" />
+            <path d="M3.5 14.5v1.3a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-1.3" />
+          </svg>
+          <span id="exportZipLabel">批量打包导出 (.zip)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Pane Switcher -->
+    <div class="mobile-pane-tabs" role="tablist" aria-label="移动端视图切换">
+      <button type="button" id="mobileEditTab" class="mobile-tab is-active" data-pane="editor">编辑内容</button>
+      <button type="button" id="mobilePreviewTab" class="mobile-tab" data-pane="preview">实时预览与样式</button>
+    </div>
+
+    <!-- Main Split Workspace -->
+    <main class="workspace" id="workspace">
+      <!-- Left: Markdown Editor -->
+      <section class="pane pane-editor" id="editorPane" aria-label="Markdown 编辑器">
+        <div class="editor-toolbar" role="toolbar" aria-label="Markdown 快捷排版">
+          <div class="toolbar-group">
+            <button type="button" class="tool-btn" data-insert="h1" title="一级标题">H1</button>
+            <button type="button" class="tool-btn" data-insert="h2" title="二级标题">H2</button>
+            <button type="button" class="tool-btn" data-insert="bold" title="加粗 (Ctrl/Cmd+B)"><strong>B</strong></button>
+            <button type="button" class="tool-btn" data-insert="highlight" title="高亮标记 ==文本==">高亮</button>
+            <button type="button" class="tool-btn" data-insert="quote" title="引用块">引用</button>
+            <button type="button" class="tool-btn" data-insert="list" title="无序列表">列表</button>
+            <button type="button" class="tool-btn" data-insert="code" title="代码块">代码</button>
+            <button type="button" class="tool-btn" data-insert="table" title="表格">表格</button>
+            <button type="button" class="tool-btn" data-insert="hr" title="插入分隔线 / 手动分页符">分页 ---</button>
+          </div>
+          <div class="toolbar-group toolbar-group-right">
+            <button type="button" class="tool-btn" id="insertInlineImgBtn" title="上传本地图片插入正文">插入图片</button>
+            <input type="file" id="inlineImgInput" accept="image/*" class="sr-only" />
+          </div>
+        </div>
+
+        <div class="editor-body">
+          <label for="markdownInput" class="sr-only">Markdown 正文编辑区</label>
+          <textarea
+            id="markdownInput"
+            class="markdown-textarea"
+            spellcheck="false"
+            placeholder="从这里开始记录你的读书笔记、生活复盘或旅途随笔…&#10;&#10;支持标题、**加粗**、==高亮==、引用、表格、代码块，以及使用 --- 为小红书卡片手动分页。"
+          ></textarea>
+        </div>
+
+        <footer class="editor-statusbar">
+          <span id="wordCountLabel">0 字 · 约 1 分钟阅读</span>
+          <span id="saveStatusLabel" class="save-status">已自动保存至本地</span>
+        </footer>
+      </section>
+
+      <!-- Right: Controls + Live Preview -->
+      <section class="pane pane-preview" id="previewPane" aria-label="实时预览与样式调节">
+        <!-- Mode A Controls: WeChat -->
+        <div class="control-panel" id="wechatControls">
+          <div class="control-row">
+            <div class="control-block">
+              <span class="control-label">排版主题</span>
+              <div class="segmented-group" id="wechatThemeGroup">
+                <button type="button" class="seg-btn is-active" data-wechat-theme="paper">极简纸感</button>
+                <button type="button" class="seg-btn" data-wechat-theme="magazine">杂志衬线</button>
+                <button type="button" class="seg-btn" data-wechat-theme="slate">清爽科技灰</button>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <span class="control-label">阅读视口</span>
+              <div class="segmented-group" id="wechatWidthGroup">
+                <button type="button" class="seg-btn is-active" data-preview-width="phone">手机 375px</button>
+                <button type="button" class="seg-btn" data-preview-width="wide">舒展视口</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-row control-row-sub">
+            <div class="control-block control-slider">
+              <label for="wechatFontSize" class="control-label">字号 <strong id="wechatFontSizeVal">15px</strong></label>
+              <input type="range" id="wechatFontSize" min="14" max="18" step="1" value="15" />
+            </div>
+
+            <div class="control-block control-slider">
+              <label for="wechatLineHeight" class="control-label">行距 <strong id="wechatLineHeightVal">1.80</strong></label>
+              <input type="range" id="wechatLineHeight" min="1.6" max="2.05" step="0.05" value="1.8" />
+            </div>
+
+            <div class="control-block">
+              <span class="control-label">强调色</span>
+              <div class="swatch-list" id="accentSwatchList">
+                <!-- Populated cleanly by app.js -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode B Controls: Xiaohongshu 3:4 Cards -->
+        <div class="control-panel is-hidden" id="xhsControls">
+          <div class="control-row">
+            <div class="control-block">
+              <span class="control-label">卡片模板</span>
+              <div class="template-pills" id="xhsTemplateGroup">
+                <button type="button" class="tpl-btn is-active" data-xhs-template="journal">
+                  <span class="tpl-dot" style="background: #F8F4EC; border-color: #9A6343;"></span>暖白手账
+                </button>
+                <button type="button" class="tpl-btn" data-xhs-template="magazine">
+                  <span class="tpl-dot" style="background: #FAF9F6; border-color: #2F4858;"></span>极简杂志封面
+                </button>
+                <button type="button" class="tpl-btn" data-xhs-template="film">
+                  <span class="tpl-dot" style="background: #1D1C1A; border-color: #C99A5B;"></span>胶片日记
+                </button>
+                <button type="button" class="tpl-btn" data-xhs-template="reading">
+                  <span class="tpl-dot" style="background: #F3F4EE; border-color: #3D5A4C;"></span>素雅读书卡
+                </button>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <span class="control-label">分页方式</span>
+              <div class="segmented-group" id="xhsPaginationGroup">
+                <button type="button" class="seg-btn is-active" data-page-mode="manual">按 --- 手动</button>
+                <button type="button" class="seg-btn" data-page-mode="auto">按字数智能</button>
+              </div>
+            </div>
+
+            <div class="control-block control-slider is-hidden" id="autoCharsBlock">
+              <label for="xhsMaxChars" class="control-label">每页字数 <strong id="xhsMaxCharsVal">220</strong></label>
+              <input type="range" id="xhsMaxChars" min="140" max="340" step="10" value="220" />
+            </div>
+          </div>
+
+          <div class="control-row control-row-sub">
+            <div class="control-block control-input">
+              <label for="xhsEyebrowInput" class="control-label">页眉小标</label>
+              <input type="text" id="xhsEyebrowInput" class="text-input" placeholder="如 READING NOTES · 2026" maxlength="40" />
+            </div>
+
+            <div class="control-block control-input">
+              <label for="xhsSignatureInput" class="control-label">底部署名</label>
+              <input type="text" id="xhsSignatureInput" class="text-input" placeholder="如 @林间慢记" maxlength="30" />
+            </div>
+
+            <div class="control-block control-check">
+              <label class="checkbox-label" for="xhsShowPageNum">
+                <input type="checkbox" id="xhsShowPageNum" checked />
+                <span>页码 (01/05)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="control-row control-row-sub">
+            <div class="control-block">
+              <span class="control-label">卡片插图</span>
+              <div class="upload-actions">
+                <button type="button" class="btn-subtle" id="uploadCoverBtn">上传封面插图</button>
+                <input type="file" id="coverImgInput" accept="image/*" class="sr-only" />
+                <button type="button" class="btn-ghost is-hidden" id="clearCoverBtn">清除上传</button>
+                <select id="xhsCoverModeSelect" class="select-mini" aria-label="上传插图显示位置">
+                  <option value="cover">仅封面页</option>
+                  <option value="all">每页顶部</option>
+                  <option value="none">仅用正文图</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="control-block control-slider">
+              <label for="xhsImageRadius" class="control-label">插图圆角 <strong id="xhsImageRadiusVal">12px</strong></label>
+              <input type="range" id="xhsImageRadius" min="0" max="28" step="2" value="12" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview Canvas Stage -->
+        <div class="preview-stage" id="previewStage">
+          <!-- WeChat Live Preview -->
+          <div class="wechat-stage" id="wechatStage">
+            <div class="wechat-sheet is-phone" id="wechatSheet">
+              <div class="wechat-sheet-bar" aria-hidden="true">
+                <span class="sheet-meta">微信公众号预览</span>
+                <span class="sheet-meta" id="wechatThemeBadge">极简纸感</span>
+              </div>
+              <div class="wechat-render-root" id="wechatPreviewRoot"></div>
+            </div>
+          </div>
+
+          <!-- Xiaohongshu 3:4 Card Gallery -->
+          <div class="xhs-stage is-hidden" id="xhsStage">
+            <div class="xhs-summary-bar">
+              <span id="xhsPageSummary">共 4 张 3:4 卡片 · 1080 × 1440px (2x 高清)</span>
+              <span class="xhs-tip">每张卡片所见即所得，支持单张或一键 ZIP 打包下载</span>
+            </div>
+            <div class="xhs-card-grid" id="xhsCardGrid"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Subtle Editorial Toast Notification -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Classic scripts in load order: 100% file:// compatible, zero external bundler needed -->
+  <script src="./js/demo-assets.js"></script>
+  <script src="./js/demos.js"></script>
+  <script src="./js/markdown-parser.js"></script>
+  <script src="./js/wechat-renderer.js"></script>
+  <script src="./js/xhs-paginator.js"></script>
+  <script src="./js/xhs-renderer.js"></script>
+  <script src="./js/zip-builder.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
